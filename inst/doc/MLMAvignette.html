@@ -12,7 +12,7 @@
 
 <meta name="author" content="Qingzhao Yu and Bin Li" />
 
-<meta name="date" content="2023-08-29" />
+<meta name="date" content="2026-10-30" />
 
 <title>Examples for Multilevel Mediation Analysis</title>
 
@@ -51,7 +51,7 @@ overflow: visible;
 </style>
 <style type="text/css" data-origin="pandoc">
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span { line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -150,6 +150,7 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
 div.csl-bib-body { }
 div.csl-entry {
 clear: both;
+margin-bottom: 0em;
 }
 .hanging div.csl-entry {
 margin-left:2em;
@@ -363,7 +364,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <h1 class="title toc-ignore">Examples for Multilevel Mediation
 Analysis</h1>
 <h4 class="author">Qingzhao Yu and Bin Li</h4>
-<h4 class="date">2023-08-29</h4>
+<h4 class="date">2026-10-30</h4>
 
 
 
@@ -653,23 +654,23 @@ the bootstrap results.</p>
 <span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt; $x1</span></span>
 <span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt;                te      de      m1</span></span>
 <span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co">#&gt; est        0.6468  0.5021  0.1447</span></span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt; mean       0.5176  0.4909  0.0268</span></span>
-<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt; sd         0.3691  0.3782  0.0975</span></span>
-<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt; upbd       1.2410  1.2322  0.2179</span></span>
-<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt; lwbd      -0.2058 -0.2505 -0.1644</span></span>
-<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; upbd.quan  1.1380  1.1508  0.2597</span></span>
-<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt; lwbd.quan -0.2448 -0.2705 -0.1395</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt; mean       0.8023  0.5496  0.2527</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="co">#&gt; sd         0.8340  0.4054  0.7986</span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="co">#&gt; upbd       2.4368  1.3442  1.8179</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="co">#&gt; lwbd      -0.8322 -0.2449 -1.3125</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a><span class="co">#&gt; upbd.quan  2.4402  1.3603  1.8695</span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a><span class="co">#&gt; lwbd.quan -0.6383 -0.2611 -1.4014</span></span>
 <span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co">#&gt; </span></span>
 <span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a><span class="co">#&gt; MLMA Analysis: Estimated Effects at level 2:</span></span>
 <span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a><span class="co">#&gt; $x2</span></span>
-<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a><span class="co">#&gt;                te     de   m2.1      m1</span></span>
-<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a><span class="co">#&gt; est        0.7554 0.6183 0.0238  0.1133</span></span>
-<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a><span class="co">#&gt; mean       0.7611 0.6574 0.0238  0.0798</span></span>
-<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a><span class="co">#&gt; sd         0.4362 0.2847 0.0084  0.3579</span></span>
-<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a><span class="co">#&gt; upbd       1.6159 1.2155 0.0403  0.7813</span></span>
-<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a><span class="co">#&gt; lwbd      -0.0938 0.0993 0.0074 -0.6216</span></span>
-<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="co">#&gt; upbd.quan  1.5272 1.2840 0.0370  0.7615</span></span>
-<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="co">#&gt; lwbd.quan  0.0240 0.1685 0.0093 -0.6276</span></span></code></pre></div>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a><span class="co">#&gt;                te      de   m2.1      m1</span></span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a><span class="co">#&gt; est        0.7554  0.6183 0.0238  0.1133</span></span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a><span class="co">#&gt; mean       0.8121  0.5913 0.0229  0.1979</span></span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a><span class="co">#&gt; sd         0.7433  0.3434 0.0077  0.6255</span></span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a><span class="co">#&gt; upbd       2.2690  1.2643 0.0380  1.4239</span></span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a><span class="co">#&gt; lwbd      -0.6447 -0.0817 0.0077 -1.0281</span></span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="co">#&gt; upbd.quan  1.9679  1.2321 0.0380  1.4644</span></span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="co">#&gt; lwbd.quan -0.9785 -0.0612 0.0078 -1.0977</span></span></code></pre></div>
 <p>The <span class="math inline">\(plot\)</span> function for the <span class="math inline">\(boot.mlma\)</span> objects works similarly for the
 <span class="math inline">\(mlma\)</span> objects but confidence
 intervals for estimations are added.</p>
@@ -682,7 +683,7 @@ intervals for estimations are added.</p>
 </div>
 <div id="references" class="section level2 unnumbered">
 <h2 class="unnumbered">References</h2>
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" entry-spacing="0">
 <div id="ref-Yu2020a" class="csl-entry">
 Yu, Qingzhao, and Bin Li. 2020. <span>“Third-Variable Effect Analysis
 with Multilevel Additive Models.”</span> <em>PLoS ONE</em> 15 (10).

@@ -761,9 +761,20 @@ mlma<-function(y, data1=NULL, x=data1$parameter$x, m=data1$parameter$m,
     x2
   }
   
-
-
-
+  .make_glmer_control <- function() {
+    glmerControl(
+      optimizer = "bobyqa",
+      optCtrl = list(maxfun = 1e7)
+    )
+  }
+  
+  .make_lmer_control <- function() {
+    lmerControl(
+      optimizer = "bobyqa",
+      optCtrl = list(maxfun = 1e7)
+    )
+  }
+  
 one<-function(x,level)  #change a level 2 x to have the length of observations
 {levels<-unique(level[!is.na(level)])
 x1<-rep(NA,length(level))
@@ -901,7 +912,7 @@ generate.m<-function(x.new, data1,l1,c1,l2,c2,full,covariates.new,level.new,data
     expl.m<-as.matrix(data2$xm1[,c(data1$fm12[[i+1]],data1$fm11[[i+1]])])
     colnames(expl.m)<-colnames(data2$xm1)[c(data1$fm12[[i+1]],data1$fm11[[i+1]])]
     expl.m<-cbind(expl.m,temp.cov)
-    temp.data<-cbind(level=level.new,expl.m)
+    temp.data<-data.frame(level=level.new,expl.m)
     colnames(temp.data)<-c("level",colnames(expl.m))
     j<-(1:length(fm1[[1]]))[fm1[[1]]==l1[i]]+1
     sd.m<-rnorm(n.new,mean=0,sd=as.data.frame(VarCorr(full$fm1[[j]]))[2,5])+         #add the randomn effects
@@ -928,7 +939,7 @@ generate.m<-function(x.new, data1,l1,c1,l2,c2,full,covariates.new,level.new,data
       expl.m<-as.matrix(data2$xm1[,c(data1$fm12[[k2+1]],data1$fm11[[k1+1]])])
       colnames(expl.m)<-colnames(data2$xm1)[c(data1$fm12[[k2+1]],data1$fm11[[k1+1]])]
       expl.m<-cbind(expl.m,temp.cov)
-      temp.data<-cbind(level=level.new,expl.m)
+      temp.data<-data.frame(level=level.new,expl.m)
       colnames(temp.data)<-c("level",colnames(expl.m))
       j<-(1:length(fm1[[1]]))[full$fm1[[1]]==c1[i]]+1
       if(length(j)==1)   #binary
@@ -1119,7 +1130,7 @@ if(is.null(cova))
   expl<-cbind(data1$x1,data1$m2y,data1$m1y)  # all variables to explain y
 else
   expl<-cbind(data1$x1,data1$m2y,data1$m1y,cova)  # all variables to explain y
-temp.data<-cbind(y=y,level=level,data1$x1,data1$m1y,data1$m2y)
+temp.data<-data.frame(y=y,level=level,cbind(data1$x1,data1$m1y,data1$m2y))
 if(!is.null(covariates))
   temp.data<-cbind(temp.data, covariates)
 if(surv)
@@ -1134,11 +1145,14 @@ if(levely==1)
    {frml=gsub("y~","Surv(time, status)~",frml)
     f1<-coxme(as.formula(frml),data=data.frame(temp.data))}
   else if(biny & is.null(family1))
-    f1<-glmer(frml,data=data.frame(temp.data),family=binomial(link="logit"))
+    f1<-glmer(frml,data=data.frame(temp.data),family=binomial(link="logit"),
+              control = .make_glmer_control())
   else if(!is.null(family1))
-    f1<-glmer(frml,data=data.frame(temp.data),family=family1)
+    f1<-glmer(frml,data=data.frame(temp.data),family=family1,
+              control = .make_glmer_control())
   else
-    f1<-lmer(frml,data=data.frame(temp.data))}
+    f1<-lmer(frml,data=data.frame(temp.data),
+             control = .make_lmer_control())}
 else
   {temp.data2<-two(temp.data, level, weight)
    frml<-getformula(expl,random=NULL,intercept)
@@ -1384,7 +1398,7 @@ if(!is.null(m.2))    #analysis for level 2 mediators
     else temp.5<-rep(T,length(unique(level)))  #for binary mediator, all observations
     for (k in data1$m2[[temp+1]])   #for each binarized categories
     {temp.6<-(temp.5 | (two(data1$m2y[,k],level)==1))
-     temp.data<-cbind(y=two(data1$m2y[temp.6,k],level=level[temp.6]),expl.m[temp.6,]) #
+     temp.data<-data.frame(y=two(data1$m2y[temp.6,k],level=level[temp.6]),expl.m[temp.6,]) #
      colnames(temp.data)<-c("y",colnames(expl.m)) #"level",
      if(is.null(familym[[c2[i]]]))
        model<-glm(frml.m,data=data.frame(temp.data),
@@ -1524,14 +1538,16 @@ if(!is.null(c(l1,c1)))   #analysis for level 1 mediators
      if(sum(random.m1[[1]]==l1[i])>0)
        m.random<-random.m1[[2]][random.m1[[1]]==l1[i]] #1st item of random.m1 is the list of l1 med, 2nd item is the random item of the same order
    frml.m<-getformula(expl.m,m.random,intercept)
-   temp.data<-cbind(y=m[,l1[i]],level=level,expl.m)
+   temp.data<-data.frame(y=m[,l1[i]],level=level,expl.m)
    colnames(temp.data)<-c("y","level",colnames(expl.m))
-   temp.data.new<-cbind(y=m.new[,l1[i]],level=level.new,expl.m.new)
+   temp.data.new<-data.frame(y=m.new[,l1[i]],level=level.new,expl.m.new)
    colnames(temp.data.new)<-c("y","level",colnames(expl.m))
    if(is.null(familym[[l1[i]]]))
-      model=lmer(frml.m,data=data.frame(temp.data))
+      model=lmer(frml.m,data=data.frame(temp.data),
+                 control = .make_lmer_control())
    else
-      model=glmer(frml.m,data=data.frame(temp.data),family=familym[[l1[i]]])
+      model=glmer(frml.m,data=data.frame(temp.data),family=familym[[l1[i]]],
+                  control = .make_glmer_control())
    
    fm1<-append(fm1,model)
    coef.temp<-summary(model)$coefficient[,1]   #find the second part of IE2
@@ -1618,11 +1634,6 @@ if(!is.null(c(l1,c1)))   #analysis for level 1 mediators
   }
   j<-i
  }
- else
-   {j<-0
-    ie1_2=NULL
-    ie1_2.cov=NULL
-    ie1_3=NULL}
 
   
  if(!is.null(c1))  
@@ -1649,8 +1660,8 @@ if(!is.null(c(l1,c1)))   #analysis for level 1 mediators
      expl.m.new<-as.matrix(data2$xm1[,c(data1$fm12[[k2+1]],data1$fm11[[k1+1]])])
      colnames(expl.m.new)<-colnames(data1$xm1)[c(data1$fm12[[k2+1]],data1$fm11[[k1+1]])]
      numx<-ncol(expl.m)
-     expl.m<-cbind(expl.m,temp.cov)
-     expl.m.new<-cbind(expl.m.new,temp.cov.new)
+     expl.m<-data.frame(cbind(expl.m,temp.cov))
+     expl.m.new<-data.frame(cbind(expl.m.new,temp.cov.new))
      m.random<-"(1|level)"
     if(!is.null(random.m1))
       if(sum(random.m1[[1]]==c1[i])>0)
@@ -1664,18 +1675,20 @@ if(!is.null(c(l1,c1)))   #analysis for level 1 mediators
     else temp.5<-rep(T,n)   #for binary mediator, all observations
     for (k in data1$m1[[temp+1]])  #for each binarized category
     {temp.6<-(temp.5 | (data1$m1y[,k]==1)) #use only the group and the reference group
-     temp.data<-cbind(y=data1$m1y[temp.6,k],level=level[temp.6],expl.m[temp.6,])  #[temp.6]
+     temp.data<-data.frame(y=data1$m1y[temp.6,k],level=level[temp.6],expl.m[temp.6,])  #[temp.6]
      colnames(temp.data)<-c("y","level", colnames(expl.m))
      if(is.null(familym[[c1[i]]]))
        model=glmer(frml.m,data=data.frame(temp.data),
-                    family=binomial(link="logit"))
+                    family=binomial(link="logit"),
+                   control = .make_glmer_control())
      else
        model=glmer(frml.m,data=data.frame(temp.data),
-                   family=familym[[c1[i]]])
+                   family=familym[[c1[i]]],
+                   control = .make_glmer_control())
      fm1<-append(fm1,model)
      fm1[[1]]<-c(fm1[[1]],c1[i])
      coef.fm1[[1]]<-c(coef.fm1[[1]],c1[i])
-     temp.data.new<-cbind(level=level.new,expl.m.new)  #[temp.6]
+     temp.data.new<-data.frame(level=level.new,expl.m.new)  #[temp.6]
      colnames(temp.data.new)<-c("level",colnames(expl.m))
      #p.temp<-predict(model,type="response",newdata=data.frame(temp.data),allow.new.levels=T)
      coef.temp<-summary(model)$coefficient[,1]   #find the second part of IE2
@@ -1786,7 +1799,11 @@ if(!is.null(c(l1,c1)))   #analysis for level 1 mediators
                                         1:length(data1$m1[[temp+1]]),sep="."))
    }
 }
-
+else
+{j<-0
+ie1_2=NULL
+ie1_2.cov=NULL
+ie1_3=NULL}
 
 if(!is.null(ie1_1) & !is.null(ie1_2))   #get the estimates for level 1 mediators
  {if(nx1!=0)
@@ -1912,7 +1929,7 @@ else
    de2.cov=NULL
    ade2.cov=NULL}
    
-if(nx1>0)                         #calculate the total effect
+if(nx1>0 & !is.null(c(c1,l1)))                         #calculate the total effect
   {te1=as.matrix(de1+apply(ie1,c(1,3),sum,na.rm=T))
    colnames(te1)=x.names[levelx==1]
    ate1=apply(te1,2,mean)}
@@ -1920,11 +1937,14 @@ if(nx1>0)                         #calculate the total effect
    {te1=NULL
     ate1=NULL}
    
-if(nx2>0)
+if(nx2>0 & !is.null(c(c2,l2)))
  {if(is.null(ie2))
    te2=as.matrix(de2+apply(ie12,c(1,3),sum,na.rm=T))
   else
-   te2=as.matrix(de2+apply(ie2,c(1,3),sum,na.rm=T)+apply(ie12,c(1,3),sum,na.rm=T))
+    if(!is.null(ie12))
+      te2=as.matrix(de2+apply(ie2,c(1,3),sum,na.rm=T)+apply(ie12,c(1,3),sum,na.rm=T))
+    else
+      te2=as.matrix(de2+apply(ie2,c(1,3),sum,na.rm=T))
   colnames(te2)=x.names[levelx==2]
   ate2=apply(te2,2,mean)}
 else
@@ -2029,157 +2049,6 @@ else
   colnames(x2)<-colnames(x)
   x2
 }
-
-update.data.org<-function(data1,bootsample,y.boot,x.boot,
-                          m.boot,weight.boot,level.boot)  #data1 is the original data.org results, bootsample is booted sample
-{x2fx<-function(x,func) #x is the list of original numerical vector, func is a vector of character functions. 
-{ # eg.  func <- c("x","x+1","x+2","x+3","log(x)")
-  func.list <- list()
-  #test.data <- matrix(data=rep(x,length(func)),length(x),length(func))
-  #test.data <- data.frame(test.data)
-  result<-NULL
-  for(i in 1:length(func)){
-    func.list[[i]] <- function(x){}
-    body(func.list[[i]]) <- parse(text=func[i])
-  }
-  #result <- mapply(do.call,func.list,lapply(test.data,list))
-  col_fun<-NULL
-  z<-1
-  for (i in 1:length(func.list))
-  {res<-as.matrix(func.list[[i]](x))
-  result<-cbind(result,res)
-  col_fun<-cbind(col_fun,c(z,z+ncol(res)-1))
-  z<-z+ncol(res)}
-  list(values=as.matrix(result),col_fun=as.matrix(col_fun))
-}
-x2fdx<-function(x,func)  #x is the list of original numerical vector, func is a vector of character functions. 
-{ fdx<-NULL              # eg.  func <- c("x","x+1","x+2","x+3","log(x)")
-for(i in 1:length(func)){
-  if (length(grep("ifelse",func[i]))>0)
-  {str<-unlist(strsplit(func[i],","))
-  fun1<-D(parse(text=str[2]), "x")
-  fun2<-D(parse(text=unlist(strsplit(str[3],")"))),"x")
-  x1<-eval(fun1)
-  x2<-eval(fun2)
-  if(length(x1)==1)
-    x1<-rep(x1,length(x))
-  if(length(x2)==1)
-    x2<-rep(x2,length(x))
-  fun3<-paste(str[1],"x1,x2)",sep=",")
-  fdx<-cbind(fdx,eval(parse(text=fun3)))
-  }
-  else if(length(grep("ns",func[i]))>0)
-  {temp<-paste("ns.dev",substring(func[i],3,nchar(func[i])-1),",derivs1=1)",sep="")
-  fdx<-cbind(fdx,eval(parse(text=temp)))}
-  else if(length(grep("bs",func[i]))>0)
-  {temp<-paste("bs.dev",substring(func[i],3,nchar(func[i])-1),",derivs1=1)",sep="")
-  fdx<-cbind(fdx,eval(parse(text=temp)))}
-  else{
-    dx2x <- D(parse(text=func[i]), "x") 
-    temp<-eval(dx2x)
-    if(length(temp)==1)
-      fdx<-cbind(fdx,rep(temp,length(x)))
-    else fdx<-cbind(fdx,temp)}
-}
-as.matrix(fdx)
-}
-one2two<-function(x,l1,weight=rep(1,length(x))) #l1 is a vector that distribute x to different level 1 groups
-{x1<-rep(NA,length(x))
-l1.1<-l1[!is.na(l1)]
-x.1<-x[!is.na(l1)]
-weight.1<-weight[!is.na(l1)]
-weight.1<-ifelse(is.na(weight.1),0,weight.1)   #missing weight will not be counted when calculate the level 1 variable
-x1.1<-rep(0,length(x.1))
-for (i in unique(l1.1))
-  x1.1[l1.1==i]<-weighted.mean(x.1[l1.1==i],weight.1[l1.1==i],na.rm=TRUE)
-x1[!is.na(l1)]<-x1.1
-cbind(x1,x)
-}
-
-if (ncol(data.frame(x.boot))!=ncol(data1$parameter$x)) #if there are level 2 mediator(s), but no level 2 exposure(s)
-{x.temp=NULL
-x.names=colnames(x.boot)
-for (i in 1:ncol(x.boot))
-  x.temp=cbind(x.temp,one2two(x.boot[,i],level.boot))
-x.temp=data.frame(x.temp)
-colnames(x.temp)=colnames(data1$parameter$x)
-x.boot=x.temp
-}
-
-data3=data1
-data3$parameter$x=x.boot
-data3$parameter$weight=weight.boot
-data3$parameter$m=m.boot
-data3$parameter$level=level.boot
-
-if(!is.null(data1$x1))
-{data3$x1=as.matrix(data1$x1[bootsample,])
-colnames(data3$x1)=colnames(data1$x1)}
-if(!is.null(data1$x1.der))
-{data3$x1.der=as.matrix(data1$x1.der[bootsample,])
-colnames(data3$x1.der)=colnames(data1$x1.der)}
-if(!is.null(data1$m1y))
-{data3$m1y=as.matrix(data1$m1y[bootsample,])
-colnames(data3$m1y)=colnames(data1$m1y)}
-if(!is.null(data1$m1y.der))
-{data3$m1y.der=as.matrix(data1$m1y.der[bootsample,])
-colnames(data3$m1y.der)=colnames(data1$m1y.der)}
-if(!is.null(data1$m2y))
-{data3$m2y=as.matrix(data1$m2y[bootsample,])
-colnames(data3$m2y)=colnames(data1$m2y)}
-if(!is.null(data1$m2y.der))
-{data3$m2y.der=as.matrix(data1$m2y.der[bootsample,])
-colnames(data3$m2y.der)=colnames(data1$m2y.der)}
-if(!is.null(data1$xm1))
-{data3$xm1=as.matrix(data1$xm1[bootsample,])
-colnames(data3$xm1)=colnames(data1$xm1)}
-if(!is.null(data1$xm1.der))
-{data3$xm1.der=as.matrix(data1$xm1.der[bootsample,])
-colnames(data3$xm1.der)=colnames(data1$xm1.der)}
-
-lc2<-c(data1$parameter$l2,data1$parameter$c2)
-if(!is.null(lc2))                  #create x variables to explain level 2 mediators
-{data3$xm2<-as.matrix(two(as.matrix(x.boot[,data1$parameter$levelx==2]),level.boot))
-#if(is.null(data1$parameter$f01km2))
-#  colnames(data3$xm2)<- colnames(data1$xm2)
-data3$xm2.der<-matrix(1,nrow(data3$xm2),ncol(data3$xm2))
-#if(is.null(data1$parameter$f01km2))
-#  colnames(data3$xm2.der)<-colnames(data1$xm2.der)
-
-data3$m.2<-two(as.matrix(m.boot[,lc2]),level.boot)
-colnames(data3$m.2)<-data1$parameter$mnames[lc2]
-
-if(!is.null(data1$parameter$f01km2))
-{k=unique(data1$parameter$f01km2[[1]][,2])
-for (l in k){
-  temp.2=as.matrix(two(as.matrix(x.boot[,k]),level.boot))
-  temp<-(2:length(data1$parameter$f01km2))[data1$parameter$f01km2[[1]][,2]==l]
-  allfun=data1$parameter$f01km2[[temp[1]]]
-  if (length(temp)>1)
-    for(i in 2:length(temp))
-      allfun<-c(allfun,data1$parameter$f01km2[[temp[i]]])
-  unifun<-unique(allfun)
-  unifun1<-unifun[unifun!="x"]
-  unifun2<-c("x",unifun1)
-  d_d<-x2fx(temp.2,unifun1)
-  d.der<-as.matrix(x2fdx(temp.2,unifun1))
-  d<-as.matrix(d_d$values)
-  data3$xm2.der<-cbind(data3$xm2.der,d.der)
-  data3$xm2<-cbind(data3$xm2,d)
-}}
-  colnames(data3$xm2.der)<-colnames(data1$xm2.der)
-  colnames(data3$xm2)<-colnames(data1$xm2)
-}
-else
-{data3$m.2<-NULL
-data3$xm2<-NULL
-data3$xm2.der<-NULL
-}
-data3
-}
-
-
-
 
 
 getformula<-function(expl,random="(1|level)",intercept=TRUE)
@@ -2737,54 +2606,15 @@ te1.boot<-NULL
 te2.boot<-NULL
 }
 m<-data.frame(m)
-#level=droplevels(level) #remove all levels that are empty
-n1=length(level)
-temp1=1:n1
-t3=aggregate(temp1~level, simplify=FALSE,
-             FUN=function(x) c(x))
-level.boot=sort(level)
+
 for(l in 1:boot)
 {#a. create bootsample
-  func<-function(vec,weight)
-  {if(length(vec)==1)
-    temp=vec
-  else
-    temp=sample(vec,replace=TRUE,prob=weight[vec])
-  temp
-  }
-  
-  temp.2=unlist(sapply(t3[,2],func,weight))
-  y.boot<-y[temp.2] 
-  m.boot<-m[temp.2,]
-  x.boot<-x[temp.2,]
-  if(!is.null(covariates))
-    {covariates.boot<-data.frame(covariates[temp.2,])
-     colnames(covariates.boot)=colnames(covariates)}
-  else
-    covariates.boot=NULL
-  weight.boot<-weight[temp.2]
+  y.boot <- simulate(full$f1, nsim = 1)[[1]]
 
- if(!is.null(m.boot))
- {m.boot<-data.frame(m.boot)
- colnames(m.boot)<-mnames
- }
- if(!is.null(x.boot))  #remove dim()
- {x.boot<-data.frame(x.boot)
-  colnames(x.boot)<-x.names
- }
- if(!is.null(covariates.boot)) #remove dim()
- {x.boot<-data.frame(x.boot)
- colnames(x.boot)<-x.names
- }
-
-#b. create the boot data1
-  data1.boot<-update.data.org(data1=data1,bootsample=temp.2,y.boot,x.boot,m.boot,
-                              weight.boot,level.boot)  #data1 is the original data.org results, bootsample is booted sample
-
-#c. analysis on the boot data
- full.boot<-mlma(y=y.boot, data1=data1.boot, weight=weight.boot, 
+ #b. analysis on the boot data
+ full.boot<-mlma(y=y.boot, data1=data1, weight=weight, 
             random=random, random.m1=random.m1,intercept=intercept, 
-            family1=family1, familym=familym,covariates=covariates.boot, 
+            family1=family1, familym=familym,covariates=covariates, 
             cy1=cy1, cy2=cy2, cm=cm, joint=joint, data2=data2,x.new=x.new, 
             m.new=m.new, level.new=level.new,weight.new=weight.new,
             covariates.new=covariates.new) 

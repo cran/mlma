@@ -6,7 +6,7 @@ knitr::opts_chunk$set(
   warning=FALSE
 )
 
-## ---- include=FALSE-----------------------------------------------------------
+## ----include=FALSE------------------------------------------------------------
 library(mlma)
 #source('O:/My Documents/My Research/Research/Multilevel mediation analysis/mlma package/current version/R/mlma.r')
 
