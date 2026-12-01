@@ -1,8 +1,8 @@
 Package: mlma
 Type: Package
 Title: Multilevel Mediation Analysis
-Version: 6.4-1
-Date: 2026-10-30
+Version: 6.5
+Date: 2026-12-1
 Maintainer: Qingzhao Yu <qyu@lsuhsc.edu>
 Authors@R: c(
     person(
@@ -18,7 +18,7 @@ Authors@R: c(
     )
  )
 Depends: R (>= 2.14.1), coxme, gplots, lme4, car
-Imports: abind, survival, splines
+Imports: abind, survival, splines, statmod
 Suggests: knitr, rmarkdown
 VignetteBuilder: knitr
 Encoding: UTF-8
@@ -26,9 +26,10 @@ Description: Do multilevel mediation analysis with generalized additive multilev
 License: GPL (>= 2)
 URL: https://cran.r-project.org/package=mlma,
         https://publichealth.lsuhsc.edu/Faculty_pages/qyu/index.html
+RoxygenNote: 7.3.2
 NeedsCompilation: no
-Packaged: 2026-10-31 03:55:07 UTC; qyu
+Packaged: 2026-12-01 23:03:25 UTC; qyu
 Author: Qingzhao Yu [aut, cre],
   Bin Li [aut]
 Repository: CRAN
-Date/Publication: 2026-10-31 04:20:10 UTC
+Date/Publication: 2026-12-01 23:30:02 UTC

@@ -1139,11 +1139,15 @@ if(surv)
 else
   colnames(temp.data)<-c("y","level",colnames(data1$x1),colnames(data1$m1y),
                          colnames(data1$m2y), colnames(covariates))
+
+bh=NULL
 if(levely==1)
  {frml<-getformula(expl,random,intercept)
   if(surv)
    {frml=gsub("y~","Surv(time, status)~",frml)
-    f1<-coxme(as.formula(frml),data=data.frame(temp.data))}
+    f1<-coxme(as.formula(frml),data=data.frame(temp.data))
+    f0<-coxph(as.formula(frml),data=data.frame(temp.data), x=TRUE)
+    bh<-basehaz(f0, centered = FALSE)}
   else if(biny & is.null(family1))
     f1<-glmer(frml,data=data.frame(temp.data),family=binomial(link="logit"),
               control = .make_glmer_control())
@@ -1158,7 +1162,8 @@ else
    frml<-getformula(expl,random=NULL,intercept)
    if(surv)
    {frml=gsub("y","Surv(time, status)",frml)
-    f1<-coxph(as.formula(frml),data=data.frame(temp.data2))}
+    f1<-coxph(as.formula(frml),data=data.frame(temp.data2))
+    bh <- basehaz(f1, centered = FALSE)}
    else if(biny & is.null(family1))
     f1<-glm(frml,data=data.frame(temp.data2),family=binomial(link="logit"))
    else if(!is.null(family1))
@@ -2010,7 +2015,7 @@ if(cov.mat)
           coef.f1=coef.f1,coef.fm1=coef.fm1,coef.fm2=coef.fm2,
           de1.cov=de1.cov,de2.cov=de2.cov,ade1.cov=ade1.cov,ade2.cov=ade2.cov,
           ie1.cov=ie1.cov,ie2.cov=ie2.cov,ie12.cov=ie12.cov, 
-          aie1.cov=aie1.cov,aie2.cov=aie2.cov,aie12.cov=aie12.cov)
+          aie1.cov=aie1.cov,aie2.cov=aie2.cov,aie12.cov=aie12.cov,bh=bh)
 else
   a<-list(de1=de1,de2=de2,ade1=ade1,ade2=ade2,te1=te1,te2=te2,ate1=ate1,ate2=ate2,
           ie1=ie1,ie2=ie2,ie12=ie12, aie1=aie1,aie2=aie2,aie12=aie12,
@@ -2018,7 +2023,7 @@ else
           ie1_1=ie1_1,ie1_2=ie1_2,ie1_3=ie1_3,ie2_1=ie2_1,ie2_2=ie2_2, ie2_3=ie2_3,
           x=x.new, x.j=two(x.new,level.new), m=m, covariates=covariates, 
           intercept=intercept, cm=cm,data1=data1,data2=data2,surv=surv,
-          coef.f1=coef.f1,coef.fm1=coef.fm1,coef.fm2=coef.fm2)
+          coef.f1=coef.f1,coef.fm1=coef.fm1,coef.fm2=coef.fm2,bh=bh)
 
 class(a)<-"mlma"
 return(a)
@@ -2370,6 +2375,25 @@ else
   return(list(4,NA))
 }
 
+simY <- function(f1, newdata){
+  fam <- family(f1)
+  eta <- predict(f1, newdata = newdata,type = "link", re.form = NA)
+  mu <- fam$linkinv(eta)
+  switch(
+    fam$family,
+    "binomial" =  rbinom(length(mu),1,mu),
+    "poisson" =   rpois(length(mu),mu),
+    "gaussian" =  rnorm(length(mu),mu,sigma(f1)),
+    "Gamma" = {phi <- sigma(f1)^2
+    shape <- 1/phi
+    scale <- mu/shape
+    rgamma(length(mu),
+           shape=shape,
+           scale=scale)},
+    "inverse.gaussian" = statmod::rinvgauss(n = length(mu), mean = mu,shape = 1/sigma(f1)^2),
+    stop( paste("Unsupported family:",fam$family) )
+  )
+}
 generate.m<-function(x.new, data1,l1,c1,l2,c2,full,covariates.new,level.new,data2,cm)
 {n.new<-nrow(x.new)
  n2.new<-length(unique(level.new))
@@ -2608,17 +2632,46 @@ te2.boot<-NULL
 m<-data.frame(m)
 
 for(l in 1:boot)
-{#a. create bootsample
-  y.boot <- simulate(full$f1, nsim = 1)[[1]]
+{#a. create bootsample:lines 2611-2629
+  m.boot<-generate.m(x,data1,l1,c1,l2,c2,full,covariates,level,data2,cm)
+  data.boot<-data.org(x=x, m=m.boot, levely=levely, y=NULL, levelx=levelx, xref=xref, l1=l1,l2=l2, 
+                      c1=c1, c1r=c1r, c2=c2, c2r=c2r, f01y=f01y, f10y=f10y,
+                      f02ky=f02ky, f20ky=f20ky, f01km1=f01km1, f01km2=f01km2, f10km=f10km, 
+                      level=level.new, weight=weight.new)
+#  browser()  
 
- #b. analysis on the boot data
- full.boot<-mlma(y=y.boot, data1=data1, weight=weight, 
-            random=random, random.m1=random.m1,intercept=intercept, 
-            family1=family1, familym=familym,covariates=covariates, 
-            cy1=cy1, cy2=cy2, cm=cm, joint=joint, data2=data2,x.new=x.new, 
-            m.new=m.new, level.new=level.new,weight.new=weight.new,
-            covariates.new=covariates.new) 
-
+  temp.data<-data.frame(cbind(data.boot$x1,data.boot$m1y,data.boot$m2y))
+  if(!is.null(covariates))
+    temp.data<-cbind(temp.data, covariates)
+  colnames(temp.data)<-c(colnames(x),colnames(data.boot$m1y),
+                         colnames(data.boot$m2y), colnames(covariates))
+  
+  if(surv)
+  {lp <- predict(full$f1, newdata = temp.data, type = "lp")
+  u <- runif(nrow(temp.data))
+  targetH <- -log(u) / exp(lp)
+  time.event <- approx(full$bh$hazard,full$bh$time,xout = targetH,rule = 2)$y
+  time.cens <- runif(nrow(temp.data), 0, max(full$bh$time) )
+  time <- pmin(time.event, time.cens)
+  status <- as.numeric(time.event <= time.cens)
+  y.boot=Surv(time,status)  
+  }
+  else if(biny & is.null(family1)){
+    p <- predict(full$f1, newdata = temp.data, type = "response",re.form = NA)
+    y.boot <- rbinom(nrow(temp.data),1,p)}
+  else if(!is.null(family1))
+    y.boot <- simY(full$f1, temp.data)
+  else{
+    mu <- predict(full$f1, newdata = temp.data, re.form = NA)
+    y.boot <- mu +  rnorm(nrow(temp.data),0,sigma(full$f1))}
+  #b. analysis on the boot data
+  full.boot<-mlma(y=y.boot, data1=data1, weight=weight, 
+                  random=random, random.m1=random.m1,intercept=intercept, 
+                  family1=family1, familym=familym,covariates=covariates, 
+                  cy1=cy1, cy2=cy2, cm=cm, joint=joint, data2=data2,x.new=x.new, 
+                  m.new=m.new, level.new=level.new,weight.new=weight.new,
+                  covariates.new=covariates.new) 
+  
 #3. organize the results
  ade1.boot<-rbind(ade1.boot,full.boot$ade1)
  ade2.boot<-rbind(ade2.boot,full.boot$ade2)

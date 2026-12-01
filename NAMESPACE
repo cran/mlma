@@ -5,10 +5,13 @@ import(car)
 import(coxme)
 import(gplots)
 import(survival)
+import(statmod)
 importFrom("grDevices", "rainbow")
 importFrom("graphics", "polygon", "barplot", "boxplot", "lines", "par", "plot")
 importFrom("stats", "D", "binomial", "rbinom", "glm", "lm", "predict", "qnorm",
            "quantile", "sd", "weighted.mean", "rmultinom", "rnorm", "scatter.smooth")
+importFrom("stats", "approx", "family", "rgamma", "rpois", "runif",
+               "sigma")
 importFrom("stats", "aggregate", "as.formula", "na.pass", "vcov")
 importFrom("stats", "na.exclude")
 importFrom("stats", "simulate")
